@@ -151,8 +151,6 @@ void __stdcall CreateMove(int sequence_number, float sample_frametime, bool acti
 	CUserCmd* cmd = Input->GetUserCmd(sequence_number);
 	CVerifiedUserCmd* verified = Input->GetVerifiedCmd(sequence_number);
 
-	Miscellaneous::Clantag();
-
 	Exploits->DefenseiveThisTick() = false;
 	Exploits->force_charge = false;
 
@@ -570,6 +568,7 @@ void __fastcall hkFrameStageNotify(IBaseClientDLL* thisptr, void* edx, EClientFr
 		Lua->OnFrameUpdate();
 		break;
 	case FRAME_NET_UPDATE_END:
+		Miscellaneous::Clantag();
 		LagCompensation->OnNetUpdate();
 		EnginePrediction->NetUpdate();
 		Exploits->NetUpdate();
