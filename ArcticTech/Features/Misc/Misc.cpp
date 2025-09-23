@@ -86,18 +86,20 @@ void Miscellaneous::FastThrow() {
 	}
 
 	if (ctx.tickbase_shift > 0) {
-		Exploits->LC_OverrideTickbase(ctx.tickbase_shift);
-
 		float arm_time = max(Cheat.LocalPlayer->m_flNextAttack(), grenade->m_flNextPrimaryAttack());
+		float current_time = TICKS_TO_TIME(Cheat.LocalPlayer->m_nTickBase());
 
-		if (TICKS_TO_TIME(Cheat.LocalPlayer->m_nTickBase()) + TICKS_TO_TIME(ctx.tickbase_shift - 7) > arm_time)
-			Exploits->LC_OverrideTickbase(7);
+		int ticks_to_throw = TIME_TO_TICKS(arm_time - current_time);
 
-		if (grenade->m_flThrowTime() > 0.f)
-			fast_throw_triggred = true;
+		Exploits->LC_OverrideTickbase(ticks_to_throw);
 
-		if (fast_throw_triggred)
+		if (grenade->m_flThrowTime() > 0.f) {
+			fast_throw_triggered = true;
+		}
+
+		if (fast_throw_triggered) {
 			Exploits->LC_OverrideTickbase(0);
+		}
 	}
 
 	if (ctx.cmd->command_number == ctx.grenade_throw_tick + 8 && ctx.grenade_throw_tick != 0)
