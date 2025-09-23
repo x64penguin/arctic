@@ -47,30 +47,27 @@ void CWorld::Modulation() {
 				material->AlphaModulate(1);
 			}
 		}
-		//else if (strstr(material->GetTextureGroupName(), "StaticProp")) {
-		//	if (config.visuals.effects.props_color_enable->get()) {
-		//		float r, g, b;
-		//		material->GetColorModulation(&r, &g, &b);
+		else if (strstr(material->GetTextureGroupName(), "SkyBox")) {
+			if (config.visuals.effects.skybox_color_enable->get()) {
+				float r, g, b;
+				material->GetColorModulation(&r, &g, &b);
 
-		//		auto it = original_colors.find(material->GetName());
-		//		if (it == original_colors.end()) {
-		//			original_colors.insert({ material->GetName(), Color().as_fraction(r, g, b) });
-		//			it = original_colors.find(material->GetName());
-		//		}
+				auto it = original_colors.find(material->GetName());
+				if (it == original_colors.end()) {
+					original_colors.insert({ material->GetName(), Color().as_fraction(r, g, b) });
+					it = original_colors.find(material->GetName());
+				}
 
-		//		const Color clr = config.visuals.effects.props_color->get();
-		//		material->ColorModulate(it->second * clr);
-		//		material->AlphaModulate(clr.a / 255.f);
-		//		material->SetMaterialVarFlag(MATERIAL_VAR_TRANSLUCENT, false);
-		//		cvars.r_DrawSpecificStaticProp->SetInt(0);
-		//	}
-		//	else {
-		//		auto it = original_colors.find(material->GetName());
-		//		if (it != original_colors.end())
-		//			material->ColorModulate(it->second);
-		//		material->AlphaModulate(1);
-		//	}
-		//}
+				const Color clr = config.visuals.effects.skybox_color->get();
+				material->ColorModulate(it->second * clr);
+			}
+			else {
+				auto it = original_colors.find(material->GetName());
+				if (it != original_colors.end())
+					material->ColorModulate(it->second);
+				material->AlphaModulate(1);
+			}
+		}
 	}
 
 	for (int i = 0; i < StaticPropMgr->m_StaticProps.Count(); i++) {
@@ -129,22 +126,106 @@ void CWorld::Fog() {
 	}
 }
 
+std::string CWorld::NormalizeSkyboxName(const std::string& fileName) {
+	std::string name = fileName;
+	std::replace(name.begin(), name.end(), '_', ' ');
+	if (!name.empty()) name[0] = std::toupper(name[0]);
+	return "Custom: " + name;
+}
+
+std::vector<std::string> CWorld::GetSkyboxes() {
+
+	std::vector<std::string> skyboxNames;
+	skyboxNames.reserve(g_Skyboxes.size());
+	for (const auto& sb : g_Skyboxes)
+		skyboxNames.push_back(sb.displayName);
+
+	return skyboxNames;
+}
+
+static bool EndsWith(const std::string& str, const std::string& suffix) {
+	return str.size() >= suffix.size() &&
+		str.compare(str.size() - suffix.size(), suffix.size(), suffix) == 0;
+}
+
+void CWorld::DumpSkyboxes() {
+	g_Skyboxes.clear();
+
+	g_Skyboxes.push_back({ "Disabled", "" });
+	g_Skyboxes.push_back({ "Night 1", "sky_csgo_cloudy01" });
+	g_Skyboxes.push_back({ "Night 2", "sky_csgo_night02" });
+	g_Skyboxes.push_back({ "Night 3", "sky_csgo_night02b" });
+	g_Skyboxes.push_back({ "Night Flat", "sky_csgo_night_flat" });
+	g_Skyboxes.push_back({ "Baggage", "cs_baggage_skybox_" });
+	g_Skyboxes.push_back({ "Tibet", "cs_tibet" });
+	g_Skyboxes.push_back({ "Embassy", "embassy" });
+	g_Skyboxes.push_back({ "Italy", "italy" });
+	g_Skyboxes.push_back({ "Jungle", "jungle" });
+	g_Skyboxes.push_back({ "Nukeblank", "nukeblank" });
+	g_Skyboxes.push_back({ "Office", "office" });
+	g_Skyboxes.push_back({ "Daylight 1", "sky_cs15_daylight01_hdr" });
+	g_Skyboxes.push_back({ "Daylight 2", "sky_cs15_daylight02_hdr" });
+	g_Skyboxes.push_back({ "Daylight 3", "sky_cs15_daylight03_hdr" });
+	g_Skyboxes.push_back({ "Daylight 4", "sky_cs15_daylight04_hdr" });
+	g_Skyboxes.push_back({ "Daylight 5", "sky_day02_05_hdr" });
+	g_Skyboxes.push_back({ "Daylight 6", "sky_day02_05" });
+	g_Skyboxes.push_back({ "Dust", "sky_dust" });
+	g_Skyboxes.push_back({ "Left for dead", "sky_l4d_rural02_ldr" });
+	g_Skyboxes.push_back({ "Venice", "sky_venice" });
+	g_Skyboxes.push_back({ "Vertigo 1", "vertigo_hdr" });
+	g_Skyboxes.push_back({ "Vertigo 2", "vertigo" });
+	g_Skyboxes.push_back({ "Vertigo 3", "vertigoblue_hdr" });
+	g_Skyboxes.push_back({ "Vietnam", "vietnam" });
+	g_Skyboxes.push_back({ "Lunacy", "sky_lunacy" });
+	g_Skyboxes.push_back({ "Aztec", "sky_hr_aztec" });
+
+	std::filesystem::path skyboxPath = std::filesystem::current_path() / "csgo" / "materials" / "skybox";
+	if (!std::filesystem::exists(skyboxPath))
+		return;
+
+	for (auto& entry : std::filesystem::directory_iterator(skyboxPath)) {
+		if (!entry.is_regular_file())
+			continue;
+
+		std::string filename = entry.path().filename().string();
+
+		std::string lower = filename;
+		std::transform(lower.begin(), lower.end(), lower.begin(), ::tolower);
+		if (lower.find("dn.vtf") == std::string::npos)
+			continue;
+
+		std::string baseName = filename.substr(0, lower.find("dn.vtf"));
+
+		while (!baseName.empty() && (baseName.back() == '_' || baseName.back() == ' '))
+			baseName.pop_back();
+
+		std::string display = baseName;
+		std::replace(display.begin(), display.end(), '_', ' ');
+		if (!display.empty()) display[0] = std::toupper(display[0]);
+		display = "Custom: " + display;
+
+		g_Skyboxes.push_back({ display, baseName });
+	}
+
+	std::sort(g_Skyboxes.begin() + 4, g_Skyboxes.end(),
+		[](const SkyboxEntry& a, const SkyboxEntry& b) {
+			return a.displayName < b.displayName;
+		});
+}
+
 void CWorld::SkyBox() {
-	static auto load_skybox = reinterpret_cast<void(__fastcall*)(const char*)>(Utils::PatternScan("engine.dll", "55 8B EC 81 EC ? ? ? ? 56 57 8B F9 C7 45"));
+	static auto load_skybox = reinterpret_cast<void(__fastcall*)(const char*)>(
+		Utils::PatternScan("engine.dll", "55 8B EC 81 EC ? ? ? ? 56 57 8B F9 C7 45")
+		);
 
 	if (!Cheat.InGame)
 		return;
 
-	switch (config.visuals.effects.override_skybox->get()) {
-	case 1:
-		load_skybox("sky_csgo_cloudy01");
-		break;
-	case 2:
-		load_skybox("sky_csgo_night02");
-		break;
-	case 3:
-		load_skybox("sky_csgo_night02b");
-		break;
+	int selection = config.visuals.effects.override_skybox->get();
+	if (selection >= 0 && selection < static_cast<int>(g_Skyboxes.size())) {
+		const std::string& internalName = g_Skyboxes[selection].internalName;
+		if (!internalName.empty())
+			load_skybox(internalName.c_str());
 	}
 }
 

@@ -232,6 +232,8 @@ struct config_t {
             CColorPicker* server_impacts_color;
             CSliderInt* impacts_duration;
             CComboBox* override_skybox;
+            CCheckBox* skybox_color_enable;
+            CColorPicker* skybox_color;
             CCheckBox* override_fog;
             CColorPicker* fog_color;
             CSliderInt* fog_start;

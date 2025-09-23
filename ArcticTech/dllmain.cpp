@@ -10,6 +10,7 @@
 #include "SDK/Interfaces.h"
 #include "SDK/Hooks.h"
 #include "Features/Visuals/SkinChanger.h"
+#include "Features/Visuals/World.h"
 #include "Features/Lua/Bridge/Bridge.h"
 
 
@@ -140,6 +141,7 @@ void Initialize(HMODULE hModule) {
     Hooks::Initialize();
     Lua->Setup();
     SkinChanger->FixViewModelSequence();
+    World->DumpSkyboxes();
 }
 
 BOOL APIENTRY DllMain(HMODULE hModule, DWORD dwReason, LPVOID lpReserved)

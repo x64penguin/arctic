@@ -226,7 +226,9 @@ void CMenu::SetupUI() {
 	config.visuals.effects.server_impacts = effects->AddCheckBox("Server impacts");
 	config.visuals.effects.server_impacts_color = effects->AddColorPicker("Server impacts", Color(0, 0, 255, 125));
 	config.visuals.effects.impacts_duration = effects->AddSliderInt("Duration", 1, 10, 4, "%ds");
-	config.visuals.effects.override_skybox = effects->AddComboBox("Override skybox", { "Disabled", "Night 1", "Night 2", "Night 3" });
+	config.visuals.effects.override_skybox = effects->AddComboBox("Override skybox", World->GetSkyboxes());
+	config.visuals.effects.skybox_color_enable = effects->AddCheckBox("Skybox color");
+	config.visuals.effects.skybox_color = effects->AddColorPicker("Skybox color");
 	config.visuals.effects.override_fog = effects->AddCheckBox("Override fog");
 	config.visuals.effects.fog_color = effects->AddColorPicker("Override fog");
 	config.visuals.effects.fog_start = effects->AddSliderInt("Fog start", 0, 1000, 200);
@@ -568,6 +570,8 @@ void CMenu::SetupUI() {
 	config.visuals.effects.world_color->SetCallback(world_modulation_callback);
 	config.visuals.effects.props_color_enable->SetCallback(world_modulation_callback);
 	config.visuals.effects.props_color->SetCallback(world_modulation_callback);
+	config.visuals.effects.skybox_color_enable->SetCallback(world_modulation_callback);
+	config.visuals.effects.skybox_color->SetCallback(world_modulation_callback);
 
 	config.visuals.effects.override_skybox->SetCallback([]() {
 		World->SkyBox();
