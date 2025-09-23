@@ -276,6 +276,8 @@ void CConfig::Init() {
     add(config.visuals.effects.server_impacts_color);
     add(config.visuals.effects.impacts_duration);
     add(config.visuals.effects.override_skybox);
+    add(config.visuals.effects.skybox_color_enable);
+    add(config.visuals.effects.skybox_color);
     add(config.visuals.effects.override_fog);
     add(config.visuals.effects.fog_color);
     add(config.visuals.effects.fog_start);
