@@ -202,6 +202,7 @@ void CResolver::Apply(LagRecord* record) {
 		auto state = record->player->GetAnimstate();
 
 		state->flFootYaw = Math::AngleNormalize(state->flEyeYaw + body_yaw);
+		state->flMoveYaw = state->flFootYaw; // updating current move yaw
 	}
 }
 

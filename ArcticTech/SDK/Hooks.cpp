@@ -1207,7 +1207,7 @@ void Hooks::Initialize() {
 	oUpdateBeam = HookFunction<tUpdateBeam>(Utils::PatternScan("client.dll", "53 8B DC 83 EC ? 83 E4 ? 83 C4 ? 55 8B 6B ? 89 6C 24 ? 8B EC 83 EC ? 56 8B 73 ? 0F 28 C2"), hkUpdateBeam);
 	oNETMsg_Tick = HookFunction<tNETMsg_Tick>(Utils::PatternScan("engine.dll", "55 8B EC 53 56 8B F1 8B 0D ? ? ? ? 57"), hkNETMsg_Tick);
 	oSendDatagram = HookFunction<tSendDatagram>(Utils::PatternScan("engine.dll", "55 8B EC 83 E4 ? B8 ? ? ? ? E8 ? ? ? ? 56 57 8B F9 89 7C 24 ? 83 BF"), hkSendDatargam);
-
+	
 	EventListner->Register();
 
 	Memory->BytePatch(Utils::PatternScan("client.dll", "75 30 38 87"), { 0xEB }); // CameraThink sv_cheats check skip
@@ -1217,10 +1217,11 @@ void Hooks::Initialize() {
 	//Memory->BytePatch(Utils::PatternScan("engine.dll", "C7 45 ? ? ? ? ? 89 55 ? 3B F3"), { 0xC7, 0x45, 0xB4, 0x00 }); // cmdbackup = 0
 	//Memory->BytePatch(Utils::PatternScan("engine.dll", "4E C7 45 ? ? ? ? ? 89 55"), { 0x46 }); // fix for cmdbackup
 
-	const char* fart[]{ "client.dll", "engine.dll", "server.dll", "studiorender.dll", "materialsystem.dll", "shaderapidx9.dll", "vstdlib.dll", "vguimatsurface.dll" };
+	// that was fixed
+	/*const char* fart[]{ "client.dll", "engine.dll", "server.dll", "studiorender.dll", "materialsystem.dll", "shaderapidx9.dll", "vstdlib.dll", "vguimatsurface.dll" };
 	long long amongus = 0x69690004C201B0;
 	for (auto sex : fart) 
-		WriteProcessMemory(GetCurrentProcess(), (LPVOID)Utils::PatternScan(sex, "55 8B EC 56 8B F1 33 C0 57 8B 7D 08"), &amongus, 7, 0);
+		WriteProcessMemory(GetCurrentProcess(), (LPVOID)Utils::PatternScan(sex, "55 8B EC 56 8B F1 33 C0 57 8B 7D 08"), &amongus, 7, 0);*/
 }
 
 void Hooks::End() {
