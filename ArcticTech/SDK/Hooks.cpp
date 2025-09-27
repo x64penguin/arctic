@@ -545,6 +545,8 @@ void __fastcall hkFrameStageNotify(IBaseClientDLL* thisptr, void* edx, EClientFr
 		cvars.cl_foot_contact_shadows->SetInt(0);
 		cvars.r_drawsprites->SetInt(!config.visuals.effects.removals->get(6));
 
+		CVar->FindVar( "cl_use_new_headbob" )->SetInt( !config.visuals.effects.css_viewmodel->get( ) );
+
 		if (Cheat.LocalPlayer && config.visuals.effects.removals->get(4))
 			Cheat.LocalPlayer->m_flFlashDuration() = 0.f;
 
@@ -1016,9 +1018,19 @@ void __fastcall hkCalcViewModel(CBaseViewModel* vm, void* edx, CBasePlayer* play
 	oCalcViewModel(vm, edx, player, eyePosition, eyeAngles);
 }
 
-void __fastcall hkResetLatched(CBasePlayer* thisptr, void* edx) {
-	if ((!Cheat.LocalPlayer || thisptr != Cheat.LocalPlayer || EnginePrediction->HasPredictionErrors()) && thisptr)
-		return oResetLatched(thisptr, edx);
+// https://github.com/perilouswithadollarsign/cstrike15_src/blob/f82112a2388b841d72cb62ca48ab1846dfcc11c8/game/client/c_baseentity.cpp#L6378
+void __fastcall hkResetLatched( CBasePlayer* thisptr, void* edx ) {
+	if ( !thisptr || !Cheat.LocalPlayer )
+		goto ORIGINAL;
+
+	if ( EnginePrediction->HasPredictionErrors( ) )
+		goto ORIGINAL;
+
+	if ( Cheat.LocalPlayer == thisptr )
+		return;
+
+ORIGINAL:
+	return oResetLatched( thisptr, edx );
 }
 
 void __fastcall hkGetExposureRange(float* min, float* max) {
@@ -1195,7 +1207,7 @@ void Hooks::Initialize() {
 	oCL_DispatchSound = HookFunction<tCL_DispatchSound>(Utils::PatternScan("engine.dll", "55 8B EC 81 EC ? ? ? ? 56 8B F1 8D 4D 98 E8"), hkCL_DispatchSound);
 	oInterpolateViewModel = HookFunction<tInterpolateViewModel>(Utils::PatternScan("client.dll", "55 8B EC 83 E4 F8 83 EC 0C 53 56 8B F1 57 83 BE"), hkInterpolateViewModel);
 	oCalcViewModel = HookFunction<tCalcViewModel>(Utils::PatternScan("client.dll", "55 8B EC 83 EC 58 56 57"), hkCalcViewModel);
-	oResetLatched = HookFunction<tResetLatched>(Utils::PatternScan("client.dll", "56 8B F1 57 8B BE ? ? ? ? 85 FF 74 ? 8B CF E8 ? ? ? ? 68"), hkResetLatched);
+	oResetLatched = HookFunction<tResetLatched>(Utils::PatternScan("client.dll", "57 8B F9 8B 07 8B 80 ? ? ? ? FF D0 84 C0 75 35"), hkResetLatched);
 	oGetExposureRange = HookFunction<tGetExposureRange>(Utils::PatternScan("client.dll", "55 8B EC 51 80 3D ? ? ? ? ? 0F 57"), hkGetExposureRange);
 	oEstimateAbsVelocity = HookFunction<tEstimateAbsVelocity>(Utils::PatternScan("client.dll", "55 8B EC 83 E4 ? 83 EC ? 56 8B F1 85 F6 74 ? 8B 06 8B 80 ? ? ? ? FF D0 84 C0 74 ? 8A 86"), hkEstimateAbsVelocity);
 	//oInterpolatePlayer = HookFunction<tInterpolatePlayer>(Utils::PatternScan("client.dll", "55 8B EC 83 EC ? 56 8B F1 83 BE ? ? ? ? ? 0F 85"), hkInterpolatePlayer);

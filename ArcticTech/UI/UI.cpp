@@ -210,6 +210,7 @@ void CMenu::SetupUI() {
 	config.visuals.effects.fov = effects->AddSliderInt("Field of view", 80, 130, 90);
 	config.visuals.effects.fov_zoom = effects->AddSliderInt("FOV - Zoom", 0, 100, 10, "%d%%");
 	config.visuals.effects.fov_second_zoom = effects->AddSliderInt("FOV - Second zoom", 0, 100, 0, "%d%%");
+	config.visuals.effects.css_viewmodel = effects->AddCheckBox( "CS:S Viewmodel" );
 	config.visuals.effects.removals = effects->AddMultiCombo("Removals", { "Post effects", "Fog", "Shadows", "Smoke", "Flashbang", "Blood", "Sprites", "Recoil" });
 	config.visuals.effects.remove_scope = effects->AddComboBox("Remove scope", { "Disabled", "Remove overlay", "Remove all" });
 	config.visuals.effects.world_color_enable = effects->AddCheckBox("World color");

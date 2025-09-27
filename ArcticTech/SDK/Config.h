@@ -244,6 +244,7 @@ struct config_t {
             CSliderInt* sun_distance;
             CSliderInt* scope_blend;
             CSliderInt* viewmodel_scope_alpha;
+            CCheckBox* css_viewmodel;
         } effects;
     } visuals;
 
