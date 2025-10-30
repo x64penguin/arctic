@@ -115,8 +115,10 @@ void CLagCompensation::OnNetUpdate() {
 			prev_record = nullptr;
 		}
 
+		//yea pasted from drip
+
 		if (prev_record && prev_record->animlayers[ANIMATION_LAYER_ALIVELOOP].m_flCycle == pl->GetAnimlayers()[ANIMATION_LAYER_ALIVELOOP].m_flCycle) {
-			pl->m_flOldSimulationTime() = pl->m_flSimulationTime();
+			pl->m_flOldSimulationTime() = prev_record->m_flSimulationTime;
 			continue;
 		}
 
@@ -165,6 +167,7 @@ void CLagCompensation::OnNetUpdate() {
 			}
 		}
 
+		//while (records.size() > TIME_TO_TICKS(1))
 		while (records.size() > (pl->IsTeammate() ? 4 : (TIME_TO_TICKS(0.4f) + 13))) // super puper proper lagcomp
 			records.pop_front();
 

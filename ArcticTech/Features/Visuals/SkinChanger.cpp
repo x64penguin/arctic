@@ -432,7 +432,7 @@ void CSkinChanger::MaskChanger()
 	}
 }
 
-void CSkinChanger::AgentChanger( ) {
+void CSkinChanger::AgentChanger() {
 	static int originalIdx = 0;
 
 	if (!config.skins.override_agent->get()) {
@@ -444,25 +444,43 @@ void CSkinChanger::AgentChanger( ) {
 	}
 
 	auto pLocal = Cheat.LocalPlayer;
-
-	if ( !pLocal ) {
+	if (!pLocal) {
 		originalIdx = 0;
 		return;
 	}
 
-	if ( !originalIdx )
-		originalIdx = pLocal->m_nModelIndex( );
+	if (!originalIdx)
+		originalIdx = pLocal->m_nModelIndex();
 
-	switch ( Cheat.LocalPlayer->m_iTeamNum() )
-	{
-		case 2:
-			pLocal->SetModelIndex( ModelInfoClient->GetModelIndex(models_ct[ config.skins.agent_model_t->get( ) ] ) );
-			break;
-		case 3:
-			pLocal->SetModelIndex( ModelInfoClient->GetModelIndex( models_ct[ config.skins.agent_model_ct->get( ) ] ) );
-			break;
+	int selIndex = 0;
+	if (pLocal->m_iTeamNum() == 2)
+		selIndex = config.skins.agent_model_t->get();
+	else if (pLocal->m_iTeamNum() == 3)
+		selIndex = config.skins.agent_model_ct->get();
+	else
+		return;
+
+	if (selIndex <= 1) {
+		if (originalIdx)
+			pLocal->SetModelIndex(originalIdx);
+		return;
 	}
+
+	size_t idx = static_cast<size_t>(selIndex);
+	if (idx >= std::size(models_ct))
+		return;
+
+	const char* modelPath = models_ct[idx];
+	if (!modelPath || !modelPath[0])
+		return;
+
+	int modelIndex = ModelInfoClient->GetModelIndex(modelPath);
+	if (modelIndex <= 0)
+		return;
+
+	pLocal->SetModelIndex(modelIndex);
 }
+
 
 void CSkinChanger::Run() {
 	static int last_knife = 0;

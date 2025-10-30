@@ -288,6 +288,8 @@ void CConfig::Init() {
     add(config.visuals.effects.sun_distance);
     add(config.visuals.effects.scope_blend);
     add(config.visuals.effects.viewmodel_scope_alpha);
+    //uwukson
+    add(config.visuals.effects.css_viewmodel);
     add(config.misc.miscellaneous.anti_untrusted);
     add(config.misc.miscellaneous.ping_reducer);
     add(config.misc.miscellaneous.automatic_grenade_release);
@@ -299,6 +301,7 @@ void CConfig::Init() {
     add(config.misc.miscellaneous.gamesense_mode);
     add(config.misc.miscellaneous.ping_spike);
     add(config.misc.miscellaneous.ping_spike_amount);
+    add(config.misc.miscellaneous.indicators);
     add(config.misc.movement.auto_jump);
     add(config.misc.movement.auto_strafe);
     add(config.misc.movement.auto_strafe_smooth);
