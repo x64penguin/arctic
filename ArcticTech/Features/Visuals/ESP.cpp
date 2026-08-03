@@ -433,7 +433,7 @@ void CWorldESP::DrawFlags(const ESPInfo_t& info) {
 		}
 
 		if (onshot)
-			flags.emplace_back("O", Color(215, 255 * info.m_flAlpha));
+			flags.emplace_back("SHOT", Color(215, 255 * info.m_flAlpha));
 	}
 
 	if (config.visuals.esp.flags->get(6) && record && !dormant && Cheat.LocalPlayer->IsAlive()) {

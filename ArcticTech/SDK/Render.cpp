@@ -320,9 +320,10 @@ void CRender::RenderDrawData() {
 void CRender::EndFrame() {
 	std::unique_lock<std::shared_mutex> lock(drawMutex);
 	vecDrawData.swap(vecSafeDrawData);
+
 }
 
-void CRender::Reset() {
+void CRender::Reset() {		
 	if (sprite)
 		sprite->OnResetDevice();
 

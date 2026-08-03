@@ -10,6 +10,8 @@
 #include "../Visuals/ESP.h"
 #include "Exploits.h"
 
+#include <cmath>
+
 LagRecord* CLagCompensation::BackupData(CBasePlayer* player) {
 	LagRecord* record = new LagRecord;
 
@@ -165,7 +167,7 @@ void CLagCompensation::OnNetUpdate() {
 			}
 		}
 
-		while (records.size() > (pl->IsTeammate() ? 4 : (TIME_TO_TICKS(0.4f) + 13))) // super puper proper lagcomp
+		while (records.size() > (pl->IsTeammate() ? 4 : 64)) // super puper proper lagcomp
 			records.pop_front();
 
 		INetChannelInfo* nci = EngineClient->GetNetChannelInfo();
@@ -174,27 +176,56 @@ void CLagCompensation::OnNetUpdate() {
 	}
 }
 
-LagRecord* CLagCompensation::ExtrapolateRecord(LagRecord* record, int ticks) {
+__declspec(noinline) LagRecord* CLagCompensation::ExtrapolateRecord(LagRecord* record, int ticks) {
+	if (!this) {
+		return nullptr;
+	}
+
+
+	if (!record || !record->player || !GlobalVars) {
+		return nullptr;
+	}
+
+	if (ticks <= 0) {
+		return nullptr;
+	}
+
 	const float time = TICKS_TO_TIME(ticks);
 
-	auto& records = extrapolated_records[record->player->EntIndex()];
+	int playerIndex = record->player->EntIndex();
+	if (playerIndex < 0 || playerIndex >= 64) {
+		return nullptr;
+	}
 
-	while (records.size() > 64)
+	auto& records = extrapolated_records[playerIndex];
+
+	while (records.size() > 64) {
 		records.pop_front();
+	}
 
-	LagRecord* new_record = &records.emplace_back();
+	records.emplace_back();
+	LagRecord* new_record = &records.back();
+
+	if (!new_record) {
+		return nullptr;
+	}
 
 	*new_record = *record;
 	new_record->m_flSimulationTime += time;
 	new_record->update_tick += ticks;
-	
-	for (int i = 0; i < ticks; i++) {
-		Vector move = record->m_vecVelocity * GlobalVars->interval_per_tick;
 
-		new_record->m_vecOrigin += move;
+	if (cvars.sv_gravity) {
+		float gravity = cvars.sv_gravity->GetFloat();
+		float interval = GlobalVars->interval_per_tick;
 
-		if (!(record->m_fFlags & FL_ONGROUND))
-			new_record->m_vecVelocity.z -= cvars.sv_gravity->GetFloat() * GlobalVars->interval_per_tick;
+		for (int i = 0; i < ticks; i++) {
+			Vector move = record->m_vecVelocity * interval;
+			new_record->m_vecOrigin += move;
+
+			if (!(record->m_fFlags & FL_ONGROUND)) {
+				new_record->m_vecVelocity.z -= gravity * interval;
+			}
+		}
 	}
 
 	new_record->m_vecAbsOrigin = new_record->m_vecOrigin;
@@ -224,28 +255,58 @@ bool CLagCompensation::ValidRecord(LagRecord* record) {
 	if (!record || !record->player || record->shifting_tickbase || record->breaking_lag_comp || record->invalid)
 		return false;
 
-	// correct is the amount of time we have to correct game time
-	float correct = 0.0f;
+	bool is_active_exploits = Exploits->GetExploitType() != 0;
+	bool in_charge = Exploits->InRecharge();
 
-	// Get true latency
+	if (is_active_exploits && in_charge)
+		return false;
+
 	INetChannelInfo* nci = EngineClient->GetNetChannelInfo();
-	if (nci)
-	{
-		// add network latency
-		correct += nci->GetLatency(FLOW_OUTGOING) + nci->GetLatency(FLOW_INCOMING);
-	}
 
-	// NOTE:  do these computations in float time, not ticks, to avoid big roundoff error accumulations in the math
-	// add view interpolation latency see C_BaseEntity::GetInterpolationAmount()
+	if (!nci)
+		return false;
+
+	float latency = nci->GetLatency(FLOW_OUTGOING) + nci->GetLatency(FLOW_INCOMING);
+
+	int sv_max_usercmd_future_ticks = 8;
+	float possible_future_tick = Exploits->GetServerTick() + TIME_TO_TICKS(latency) + sv_max_usercmd_future_ticks;
+
+	float correct = 0;
+	correct += latency;
 	correct += GetLerpTime();
-
-	// check bounds [0,sv_maxunlag]
 	correct = std::clamp(correct, 0.0f, cvars.sv_maxunlag->GetFloat());
 
-	// calculate difference between tick sent by player and our latency based tick
-	float deltaTime = correct - (TICKS_TO_TIME(ctx.corrected_tickbase) - record->m_flSimulationTime);
+	float simtime = record->m_flSimulationTime;
+	float delta_time = correct - (GlobalVars->curtime - record->m_flSimulationTime);
+	float delta_time_unshifted = correct - (GlobalVars->curtime - GlobalVars->interval_per_tick - simtime);
+	float delta_time_shifted = correct - (GlobalVars->curtime + GlobalVars->interval_per_tick - simtime);
 
-	return std::abs(deltaTime) < (0.2f - (ctx.tickbase_shift > 0 ? GlobalVars->interval_per_tick : 0.f));
+	int ping_additive = config.misc.miscellaneous.ping_spike->get() ? config.misc.miscellaneous.ping_spike_amount->get() / 1000.f : 0;
+
+	float current_max_unlag = (is_active_exploits && !in_charge) ? std::abs(cvars.sv_maxunlag->GetFloat()) + ping_additive : std::abs(cvars.sv_maxunlag->GetFloat());
+
+	if (std::fabsf(delta_time) >= current_max_unlag || TIME_TO_TICKS(simtime + GetLerpTime()) > possible_future_tick) {
+		return false;
+	}
+
+	int extra_choke = ctx.fake_duck ? 14 - ClientState->GetChokedCommands() : 0;
+	int server_tickcount = GlobalVars->tickcount + latency + extra_choke;
+
+	float deadtime = std::floor((server_tickcount * GlobalVars->interval_per_tick - current_max_unlag) / GlobalVars->interval_per_tick + .5);
+
+	if (is_active_exploits && !in_charge) {
+		if (!Exploits->GetExploitType() == 2) {
+			return (std::fabsf(delta_time_unshifted) < current_max_unlag && std::fabsf(delta_time_shifted) < current_max_unlag);
+		}
+
+		int cmdnum = ClientState->m_nLastOutgoingCommand + ClientState->m_nChokedCommands;
+		auto tb_info = Exploits->GetTickbaseInfo(cmdnum);
+
+		bool defensive_ended = !Exploits->InDefensive() && (Exploits->GetDefensiveTicks() <= 5 && Exploits->GetDefensiveTicks() >= 0);
+		bool is_lagcomp_broken = !defensive_ended || tb_info->tickbase_diff < ctx.corrected_tickbase;
+
+		return (std::fabsf(delta_time_unshifted) < current_max_unlag && std::fabsf(delta_time_shifted) < current_max_unlag) && is_lagcomp_broken;
+	}
 }
 
 LagRecord* CLagCompensation::GetLastRecord(int idx) {
