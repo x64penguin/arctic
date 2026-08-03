@@ -571,7 +571,7 @@ void __fastcall hkFrameStageNotify(IBaseClientDLL* thisptr, void* edx, EClientFr
 		break;
 	case FRAME_NET_UPDATE_END:
 		LagCompensation->OnNetUpdate();
-		EnginePrediction->NetUpdate();
+		//EnginePrediction->NetUpdate();
 		Exploits->NetUpdate();
 		ShotManager->OnNetUpdate();
 

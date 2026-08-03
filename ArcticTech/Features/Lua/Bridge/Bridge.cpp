@@ -446,6 +446,10 @@ namespace api {
 		uint32_t get_unix_time() {
 			return std::time(0);
 		}
+
+		uint32_t get_timestamp() {
+			return 0;
+		}
 	}
 
 	namespace files {
@@ -532,7 +536,7 @@ namespace api {
 	}
 
 	namespace vector {
-		Vector closes_ray_point(Vector self, Vector start, Vector end) {
+		Vector closest_ray_point(Vector self, Vector start, Vector end) {
 			return EngineTrace->ClosestPoint(start, end, self);
 		}
 
@@ -1205,15 +1209,13 @@ namespace api {
 			case DPT_String:
 				return sol::make_object(state, reinterpret_cast<char*>((uintptr_t)ent + prop.offset));
 			case DPT_Array: {
-				auto array_prop = prop.prop->m_pArrayProp[0];
-
-				switch (array_prop.m_RecvType)
+				switch (prop.prop->m_pArrayProp[0].m_RecvType)
 				{
 				case DPT_Int:
-					if (array_prop.m_ProxyFn) {
-						if (array_prop.m_ProxyFn == recvproxy_int32_to_int8)
+					if (prop.prop->m_pArrayProp[0].m_ProxyFn) {
+						if (prop.prop->m_pArrayProp[0].m_ProxyFn == recvproxy_int32_to_int8)
 							return sol::make_object(state, ArrayWrapper_Lua(reinterpret_cast<bool*>((uintptr_t)ent + prop.offset)));
-						else if (array_prop.m_ProxyFn == recvproxy_int32_to_int16)
+						else if (prop.prop->m_pArrayProp[0].m_ProxyFn == recvproxy_int32_to_int16)
 							return sol::make_object(state, ArrayWrapper_Lua(reinterpret_cast<short*>((uintptr_t)ent + prop.offset)));
 					}
 
@@ -1227,15 +1229,15 @@ namespace api {
 					return sol::make_object(state, ArrayWrapper_Lua(reinterpret_cast<char**>((uintptr_t)ent + prop.offset)));
 				}
 			case DPT_DataTable: {
-				auto dt_prop = prop.prop->m_pDataTable->m_pProps[0];
+				//auto dt_prop = prop.prop->m_pDataTable->m_pProps[0];
 
-				switch (dt_prop.m_RecvType)
+				switch (prop.prop->m_pDataTable->m_pProps[0].m_RecvType)
 				{
 				case DPT_Int:
-					if (dt_prop.m_ProxyFn) {
-						if (dt_prop.m_ProxyFn == recvproxy_int32_to_int8)
+					if (prop.prop->m_pDataTable->m_pProps[0].m_ProxyFn) {
+						if (prop.prop->m_pDataTable->m_pProps[0].m_ProxyFn == recvproxy_int32_to_int8)
 							return sol::make_object(state, ArrayWrapper_Lua(reinterpret_cast<bool*>((uintptr_t)ent + prop.offset)));
-						else if (dt_prop.m_ProxyFn == recvproxy_int32_to_int16)
+						else if (prop.prop->m_pDataTable->m_pProps[0].m_ProxyFn == recvproxy_int32_to_int16)
 							return sol::make_object(state, ArrayWrapper_Lua(reinterpret_cast<short*>((uintptr_t)ent + prop.offset)));
 					}
 
@@ -1563,7 +1565,7 @@ void CLua::Setup() {
 		"length", &Vector::Length,
 		"length_sqr", &Vector::LengthSqr,
 		"length2d_sqr", &Vector::Length2DSqr,
-		"closest_ray_point", api::vector::closes_ray_point,
+		"closest_ray_point", api::vector::closest_ray_point,
 		"dist_to_ray", api::vector::dist_to_ray,
 		"dot", &Vector::Dot,
 		"cross", &Vector::Cross,

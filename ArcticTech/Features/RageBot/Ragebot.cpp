@@ -246,8 +246,11 @@ void CRagebot::SelectRecords(CBasePlayer* player, std::queue<LagRecord*>& target
 
 			int next_update_tick = record->update_tick + record->m_nChokedTicks;
 
-			if (GlobalVars->tickcount + pred_ticks >= next_update_tick)
-				record = LagCompensation->ExtrapolateRecord(record, pred_ticks);
+			if (GlobalVars->tickcount + pred_ticks >= next_update_tick) {
+				auto extrap_record = LagCompensation->ExtrapolateRecord(record, pred_ticks);
+				if (extrap_record != nullptr)
+					record = extrap_record;
+			}
 		}
 
 		target_records.push(record);
@@ -525,7 +528,8 @@ uintptr_t CRagebot::ThreadScan(int threadId) {
 				priority += 2;
 
 			if (Ragebot->current_record->shooting)
-				priority += 2;
+				priority += 5;
+
 			else if (Ragebot->current_record->m_angEyeAngles.pitch < 10.f) // aim at shitty defensive aa
 				priority += 1;
 

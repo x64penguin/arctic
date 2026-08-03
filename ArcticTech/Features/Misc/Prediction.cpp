@@ -328,7 +328,9 @@ void CPrediction::NetUpdate() {
 		antifakeduck_ticks++;
 		if (antifakeduck_ticks > 64)
 			ctx.no_fakeduck = true;
-	}
+	}	
+
+	// do u actually need to make it like this? hm
 }
 
 int CPrediction::PredictTickbase() {
